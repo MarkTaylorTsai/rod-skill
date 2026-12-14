@@ -1,5 +1,9 @@
 # ROD Skills — Ratchet-Oriented Development
 
+[![CI][ci-badge]][ci-runs]
+![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-blue)
+![Typed: mypy strict](https://img.shields.io/badge/typed-mypy%20strict-informational)
+
 [繁體中文](README.zh-TW.md)
 
 ROD (Ratchet-Oriented Development) helps AI agents make software changes in a way that is
@@ -46,8 +50,14 @@ The root `SKILL.md` and `skill.json` define the umbrella skill pack entry point.
 ```text
 rod-skill/
 ├── .github/
-│   └── workflows/
-│       └── ci.yml
+│   ├── ISSUE_TEMPLATE/
+│   │   ├── bug_report.yml
+│   │   ├── config.yml
+│   │   └── feature_request.yml
+│   ├── workflows/
+│   │   └── ci.yml
+│   ├── dependabot.yml
+│   └── pull_request_template.md
 ├── config/
 │   └── rod.defaults.json
 ├── docs/
@@ -69,20 +79,25 @@ rod-skill/
 │       ├── __init__.py
 │       ├── cli.py
 │       ├── config.py
-│       └── manifest.py
+│       ├── manifest.py
+│       └── py.typed
 ├── tests/
 │   ├── test_cli.py
 │   ├── test_env_substitution.py
 │   ├── test_format_integrity.py
 │   ├── test_manifest.py
 │   └── test_skill_requirements.py
+├── .editorconfig
 ├── .env.example
 ├── .gitattributes
 ├── .gitignore
+├── .pre-commit-config.yaml
+├── CONTRIBUTING.md
 ├── LICENSE
 ├── Makefile
 ├── README.md
 ├── README.zh-TW.md
+├── SECURITY.md
 ├── SKILL.md
 ├── pyproject.toml
 └── skill.json
@@ -318,18 +333,24 @@ See [`docs/integration.md`](docs/integration.md) for more details.
 
 ## Development
 
-Run tests and lint:
+Install the dev tools once, then use the Makefile targets:
 
 ```bash
-pytest -q
-ruff check src tests
+python -m pip install -e '.[dev]'
 ```
 
-Validate the manifests:
+| Command | What it does |
+| --- | --- |
+| `make check` | Everything CI runs: ruff lint + format check, mypy `--strict`, pytest, `validate --all` |
+| `make test` | Run the test suite |
+| `make cov` | Run the tests with a branch-coverage report |
+| `make lint` | `ruff check` and `ruff format --check` |
+| `make format` | Apply ruff fixes and formatting |
+| `make typecheck` | `mypy --strict` on `src/` |
+| `make validate` | `rod-skill validate --all` |
+| `make build` | Build the sdist and wheel into `dist/` |
 
-```bash
-rod-skill validate --all
-```
+Optional: `pre-commit install` runs ruff on every commit (see `.pre-commit-config.yaml`).
 
 Other helper commands:
 
@@ -339,6 +360,27 @@ rod-skill config --json                            # resolved ROD_SKILL_* settin
 rod-skill --version
 ```
 
+`validate --all` resolves the skill paths from the repository that holds the defaults file, so it
+also works from another directory when `ROD_SKILL_DEFAULTS_PATH` is an absolute path.
+
+### Continuous integration
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request to `main`:
+
+- **Lint and type-check**: ruff lint, ruff format check, mypy strict.
+- **Test**: pytest with coverage on Python 3.10, 3.11, 3.12 and 3.13, then `validate --all`.
+- **Build**: builds the wheel, installs it in a clean venv and runs the CLI.
+
+Dependabot keeps pip and GitHub Actions dependencies up to date weekly.
+
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately as described in
+[SECURITY.md](SECURITY.md).
+
 ## License
 
 MIT License. See [`LICENSE`](LICENSE).
+
+[ci-badge]: https://github.com/MarkTaylorTsai/rod-skill/actions/workflows/ci.yml/badge.svg
+[ci-runs]: https://github.com/MarkTaylorTsai/rod-skill/actions/workflows/ci.yml

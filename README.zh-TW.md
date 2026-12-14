@@ -1,5 +1,9 @@
 # ROD Skills — Ratchet-Oriented Development
 
+[![CI][ci-badge]][ci-runs]
+![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-blue)
+![Typed: mypy strict](https://img.shields.io/badge/typed-mypy%20strict-informational)
+
 [English](README.md)
 
 ROD（Ratchet-Oriented Development）協助 AI Agent 以可觀察、可測試、可回滾、可持續改進的方式修改軟體。
@@ -42,8 +46,14 @@ ROD（Ratchet-Oriented Development）協助 AI Agent 以可觀察、可測試、
 ```text
 rod-skill/
 ├── .github/
-│   └── workflows/
-│       └── ci.yml
+│   ├── ISSUE_TEMPLATE/
+│   │   ├── bug_report.yml
+│   │   ├── config.yml
+│   │   └── feature_request.yml
+│   ├── workflows/
+│   │   └── ci.yml
+│   ├── dependabot.yml
+│   └── pull_request_template.md
 ├── config/
 │   └── rod.defaults.json
 ├── docs/
@@ -65,20 +75,25 @@ rod-skill/
 │       ├── __init__.py
 │       ├── cli.py
 │       ├── config.py
-│       └── manifest.py
+│       ├── manifest.py
+│       └── py.typed
 ├── tests/
 │   ├── test_cli.py
 │   ├── test_env_substitution.py
 │   ├── test_format_integrity.py
 │   ├── test_manifest.py
 │   └── test_skill_requirements.py
+├── .editorconfig
 ├── .env.example
 ├── .gitattributes
 ├── .gitignore
+├── .pre-commit-config.yaml
+├── CONTRIBUTING.md
 ├── LICENSE
 ├── Makefile
 ├── README.md
 ├── README.zh-TW.md
+├── SECURITY.md
 ├── SKILL.md
 ├── pyproject.toml
 └── skill.json
@@ -303,18 +318,24 @@ rod-skill render skills/rod-architecture/skill.json
 
 ## 開發
 
-執行測試與 lint：
+先安裝開發工具，再使用 Makefile 指令：
 
 ```bash
-pytest -q
-ruff check src tests
+python -m pip install -e '.[dev]'
 ```
 
-驗證 manifests：
+| 指令 | 用途 |
+| --- | --- |
+| `make check` | CI 會跑的全部檢查：ruff lint + 格式檢查、mypy `--strict`、pytest、`validate --all` |
+| `make test` | 執行測試 |
+| `make cov` | 執行測試並輸出分支覆蓋率 |
+| `make lint` | `ruff check` 與 `ruff format --check` |
+| `make format` | 套用 ruff 修正與格式化 |
+| `make typecheck` | 對 `src/` 執行 `mypy --strict` |
+| `make validate` | `rod-skill validate --all` |
+| `make build` | 建置 sdist 與 wheel 到 `dist/` |
 
-```bash
-rod-skill validate --all
-```
+選用：`pre-commit install` 會在每次 commit 時執行 ruff（見 `.pre-commit-config.yaml`）。
 
 其他 helper 指令：
 
@@ -324,6 +345,26 @@ rod-skill config --json                            # 解析後的 ROD_SKILL_* �
 rod-skill --version
 ```
 
+`validate --all` 會以 defaults 檔所在的 repository 為基準解析 skill 路徑，因此當
+`ROD_SKILL_DEFAULTS_PATH` 是絕對路徑時，也能在其他目錄執行。
+
+### 持續整合
+
+GitHub Actions（`.github/workflows/ci.yml`）會在每個對 `main` 的 pull request 執行：
+
+- **Lint 與型別檢查**：ruff lint、ruff 格式檢查、mypy strict。
+- **測試**：在 Python 3.10、3.11、3.12、3.13 執行 pytest 與覆蓋率，再執行 `validate --all`。
+- **建置**：建置 wheel，安裝到乾淨的 venv 並執行 CLI。
+
+Dependabot 每週更新 pip 與 GitHub Actions 相依套件。
+
+## 貢獻與安全
+
+請見 [CONTRIBUTING.md](CONTRIBUTING.md)。安全問題請依 [SECURITY.md](SECURITY.md) 私下回報。
+
 ## License
 
 MIT License. See [`LICENSE`](LICENSE).
+
+[ci-badge]: https://github.com/MarkTaylorTsai/rod-skill/actions/workflows/ci.yml/badge.svg
+[ci-runs]: https://github.com/MarkTaylorTsai/rod-skill/actions/workflows/ci.yml
