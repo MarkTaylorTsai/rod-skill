@@ -1,0 +1,26 @@
+name: Bug report
+description: Something in the CLI, validator or manifests does not work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Include the command you ran and its full output.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `rod-skill --version` and `python --version`
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
