@@ -117,9 +117,7 @@ def _write_package(tmp_path: Path, manifest: dict[str, object], *files: str) -> 
     return path
 
 
-def test_load_manifest_is_independent_of_working_directory(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_load_manifest_is_independent_of_working_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
 
     manifest = load_manifest(ROOT / "skills/rod-goal-loop/skill.json")
@@ -144,7 +142,7 @@ def test_load_manifest_rejects_missing_required_file(tmp_path: Path) -> None:
     )
     path = _write_package(tmp_path, manifest, "SKILL.md")
 
-    with pytest.raises(ManifestError, match="extra/notes.md"):
+    with pytest.raises(ManifestError, match=r"extra/notes\.md"):
         load_manifest(path)
 
 
@@ -158,7 +156,7 @@ def test_load_manifest_can_skip_file_checks(tmp_path: Path) -> None:
 def test_load_manifest_rejects_paths_outside_package(tmp_path: Path, entry: str) -> None:
     path = _write_package(tmp_path, _minimal_manifest(entrypoint={"type": "markdown", "path": entry}))
 
-    with pytest.raises(ManifestError, match="relative path|leave the skill package"):
+    with pytest.raises(ManifestError, match=r"relative path|leave the skill package"):
         load_manifest(path)
 
 

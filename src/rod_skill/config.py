@@ -37,20 +37,14 @@ class RodConfig:
 
         mode = os.getenv("ROD_SKILL_MODE", cls.mode).strip().lower()
         if mode not in _VALID_MODES:
-            raise ValueError(
-                "ROD_SKILL_MODE must be one of: " + ", ".join(sorted(_VALID_MODES))
-            )
+            raise ValueError("ROD_SKILL_MODE must be one of: " + ", ".join(sorted(_VALID_MODES)))
 
         log_level = os.getenv("ROD_SKILL_LOG_LEVEL", cls.log_level).strip().upper()
         if log_level == "WARN":
             log_level = "WARNING"
         if log_level not in _VALID_LOG_LEVELS:
-            raise ValueError(
-                "ROD_SKILL_LOG_LEVEL must be one of: " + ", ".join(sorted(_VALID_LOG_LEVELS))
-            )
-        defaults_path = Path(
-            os.getenv("ROD_SKILL_DEFAULTS_PATH", str(cls.defaults_path))
-        ).expanduser()
+            raise ValueError("ROD_SKILL_LOG_LEVEL must be one of: " + ", ".join(sorted(_VALID_LOG_LEVELS)))
+        defaults_path = Path(os.getenv("ROD_SKILL_DEFAULTS_PATH", str(cls.defaults_path))).expanduser()
 
         return cls(mode=mode, log_level=log_level, defaults_path=defaults_path)
 
