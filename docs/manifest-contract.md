@@ -7,13 +7,14 @@ validation.
 ## Required fields
 
 - `manifest_version`: Manifest contract version used by this package.
-- `id`: Stable machine-readable skill identifier.
+- `id`: Stable machine-readable skill identifier: lowercase letters, digits, and dashes, starting
+  with a letter or digit.
 - `name`: Human-readable skill name.
 - `version`: Skill package version.
 - `description`: Clear summary of when and why to use the skill.
 - `entrypoint`: Object describing the instruction entrypoint.
 - `entrypoint.type`: Must be `markdown`.
-- `entrypoint.path`: Path to the Markdown instruction file, usually `SKILL.md`.
+- `entrypoint.path`: Relative path to the Markdown instruction file, which must be named `SKILL.md`.
 - `security`: Object describing secret and data-handling expectations.
 - `security.secret_handling_policy`: Required text explaining how secrets must be handled.
 
@@ -33,7 +34,14 @@ validation.
 ## File requirements
 
 The `entrypoint.path` value must point to an existing Markdown file. Any file listed under `files`
-with `required: true` must also exist in the repository.
+with `required: true` must also exist in the repository. Each `files` entry needs a `path`, a `role`,
+and a boolean `required`.
+
+Paths are relative to the skill package root. They must not be absolute or contain `..`.
+`rod-skill validate` resolves them from the manifest's own directory first and then from each parent
+directory, so a sub-skill manifest such as `skills/rod-goal-loop/skill.json` can use
+repository-relative paths like `skills/rod-goal-loop/SKILL.md`. Python callers can pass `root=` to
+`load_manifest` to set the package root explicitly.
 
 ## Security expectations
 

@@ -9,12 +9,13 @@ Manifest / Skill loading.
 
 This repository includes three manifest entry points:
 
-- `skill.json`: backward-compatible default alias for ROD Architecture.
+- `skill.json`: the umbrella `rod` entry point for the whole skill pack.
 - `skills/rod-architecture/skill.json`: first-class ROD Architecture skill.
 - `skills/rod-goal-loop/skill.json`: first-class ROD Goal Loop skill.
 
-The root alias exists so older integrations that only load `skill.json` continue to receive
-architecture/development guidance. It is not a separate third skill.
+The root entry point exists so integrations that only load `skill.json` still get working guidance:
+its `SKILL.md` routes structural work to ROD Architecture (the default) and measurable repair or
+optimization goals to ROD Goal Loop. It is a router, not a separate third methodology.
 
 ## Skill Selection Rules
 
@@ -41,7 +42,9 @@ Goal Contract.
 
 1. Choose the manifest that matches the task.
 2. Read the selected `skill.json`.
-3. Validate required fields: `id`, `name`, `version`, `description`, `entrypoint`, and `security`.
+3. Validate it: required fields (`manifest_version`, `id`, `name`, `version`, `description`,
+   `entrypoint`, `security`) and that the entrypoint and every `required: true` file exist.
+   `rod-skill validate` does this for you.
 4. Resolve manifest environment variable placeholders, such as `${ROD_SKILL_MODE:-standard}`.
 5. Read the `SKILL.md` file referenced by `entrypoint.path`.
 6. Inject that `SKILL.md` into the agent as a skill, development mode, or system workflow guideline.
@@ -76,6 +79,12 @@ After installing the helper, run:
 rod-skill validate skill.json
 rod-skill validate skills/rod-architecture/skill.json
 rod-skill validate skills/rod-goal-loop/skill.json
+```
+
+Or validate the root manifest and every skill listed in `config/rod.defaults.json` at once:
+
+```bash
+rod-skill validate --all
 ```
 
 Render manifests after environment variable substitution:

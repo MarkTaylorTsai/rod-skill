@@ -67,9 +67,13 @@ rod-skill/
 │       ├── config.py
 │       └── manifest.py
 ├── tests/
+│   ├── test_cli.py
 │   ├── test_env_substitution.py
-│   └── test_manifest.py
+│   ├── test_format_integrity.py
+│   ├── test_manifest.py
+│   └── test_skill_requirements.py
 ├── .env.example
+├── .gitattributes
 ├── .gitignore
 ├── LICENSE
 ├── Makefile
@@ -121,6 +125,16 @@ python -m rod_skill.cli validate skills/rod-architecture/skill.json
 python -m rod_skill.cli validate skills/rod-goal-loop/skill.json
 ```
 
+`validate` 可一次驗證多個 manifests；`--all` 會驗證 `skill.json` 以及
+`config/rod.defaults.json` 中列出的每個 skill：
+
+```bash
+python -m rod_skill.cli validate --all
+```
+
+驗證會檢查必填欄位與型別，並確認 entrypoint `SKILL.md` 與所有標示 `required: true` 的檔案都存在。
+請在 repository 根目錄執行這些指令。
+
 如果你的 Python script 目錄已在 `PATH` 中，也可以選用：
 
 ```bash
@@ -130,8 +144,10 @@ rod-skill validate skill.json
 也可以使用 Makefile 提供的便利目標：
 
 ```bash
-make test
-make validate
+make test      # pytest
+make lint      # ruff
+make validate  # rod-skill validate --all
+make check     # 以上三項
 ```
 
 ## 安全提示：環境變數與敏感憑證
@@ -170,7 +186,7 @@ set +a
 
 - 每個 skill 都有 `SKILL.md` 作為入口。
 - 每個 skill 都有 `skill.json` manifest。
-- root skill 與 subskills 都可獨立驗證。
+- root skill 與 subskills 都可獨立驗證，並會檢查所有必要檔案是否存在。
 - 預設 runtime 不要求 shell、filesystem write 或 network access。
 - 設定範例不包含 secrets。
 - 測試會防止 JSON 格式錯誤、front matter 錯誤、隱藏 Unicode、單行 blob 等問題。
@@ -261,7 +277,7 @@ rod-skill render skills/rod-architecture/skill.json
 {
   "id": "rod-architecture",
   "name": "ROD Architecture",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "entrypoint": {
     "type": "markdown",
     "path": "skills/rod-architecture/SKILL.md"
@@ -269,35 +285,43 @@ rod-skill render skills/rod-architecture/skill.json
 }
 ```
 
-實際輸出會包含完整 Manifest 欄位；若 Manifest 中含有 `${ROD_SKILL_MODE:-standard}` 這類設定，
+實際輸出會包含完整 Manifest 欄位（keys 依字母排序）；若 Manifest 中含有 `${ROD_SKILL_MODE:-standard}` 這類設定，
 工具會使用目前環境變數或預設值解析。
 
 ## 整合方式
 
 依任務選擇 manifest：
 
-- 使用 root `skill.json` 取得向後相容的 ROD Architecture 行為。
+- 若希望 runtime 自行選擇子技能，使用 root `skill.json` 作為 ROD umbrella 入口；它的 `SKILL.md`
+  會把結構性工作導向 ROD Architecture，把可衡量的目標導向 ROD Goal Loop。
 - 使用 `skills/rod-architecture/skill.json` 處理新系統、架構設計、結構性修改與重構規劃。
 - 使用 `skills/rod-goal-loop/skill.json` 處理可衡量的修復、優化、品質、效能、prompt、RAG/KAG、workflow 或測試修復目標。
 
 請在整合層保留環境變數替換，不要在任何 manifest 中寫入密鑰。
 
-更多細節請見 [`docs/integration.md`](docs/integration.md)。
+更多細節請見 [`docs/integration.zh-TW.md`](docs/integration.zh-TW.md)。
 
 ## 開發
 
-執行測試：
+執行測試與 lint：
 
 ```bash
 pytest -q
+ruff check src tests
 ```
 
 驗證 manifests：
 
 ```bash
-rod-skill validate skill.json
-rod-skill validate skills/rod-architecture/skill.json
-rod-skill validate skills/rod-goal-loop/skill.json
+rod-skill validate --all
+```
+
+其他 helper 指令：
+
+```bash
+rod-skill render skills/rod-goal-loop/skill.json  # 替換 ${ENV} 後的 manifest
+rod-skill config --json                            # 解析後的 ROD_SKILL_* 設定
+rod-skill --version
 ```
 
 ## License

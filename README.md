@@ -71,9 +71,13 @@ rod-skill/
 │       ├── config.py
 │       └── manifest.py
 ├── tests/
+│   ├── test_cli.py
 │   ├── test_env_substitution.py
-│   └── test_manifest.py
+│   ├── test_format_integrity.py
+│   ├── test_manifest.py
+│   └── test_skill_requirements.py
 ├── .env.example
+├── .gitattributes
 ├── .gitignore
 ├── LICENSE
 ├── Makefile
@@ -125,6 +129,16 @@ python -m rod_skill.cli validate skills/rod-architecture/skill.json
 python -m rod_skill.cli validate skills/rod-goal-loop/skill.json
 ```
 
+`validate` accepts several manifests at once, and `--all` validates `skill.json` plus every skill
+listed in `config/rod.defaults.json`:
+
+```bash
+python -m rod_skill.cli validate --all
+```
+
+Validation checks the required fields and their types, and that the entrypoint `SKILL.md` and every
+file marked `required: true` exist. Run these commands from the repository root.
+
 Optional, if your Python script directory is on `PATH`:
 
 ```bash
@@ -134,8 +148,10 @@ rod-skill validate skill.json
 Or use the convenience Makefile targets:
 
 ```bash
-make test
-make validate
+make test      # pytest
+make lint      # ruff
+make validate  # rod-skill validate --all
+make check     # all three
 ```
 
 ## Security Notice: Environment Variables and Sensitive Credentials
@@ -177,7 +193,8 @@ This repository is designed to be portable across skill-style agent runtimes.
 
 - Each skill has a `SKILL.md` entrypoint.
 - Each skill has a `skill.json` manifest.
-- Root skill and subskills are independently validatable.
+- Root skill and subskills are independently validatable, including a check that every required
+  file exists.
 - Runtime defaults to no shell, no filesystem write, and no network access.
 - Configuration examples avoid secrets.
 - Tests guard against malformed JSON, malformed front matter, hidden Unicode, and single-line blob
@@ -270,7 +287,7 @@ rod-skill render skills/rod-architecture/skill.json
 {
   "id": "rod-architecture",
   "name": "ROD Architecture",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "entrypoint": {
     "type": "markdown",
     "path": "skills/rod-architecture/SKILL.md"
@@ -278,7 +295,7 @@ rod-skill render skills/rod-architecture/skill.json
 }
 ```
 
-The actual output includes the complete manifest. If the manifest contains values such as
+The actual output includes the complete manifest, with keys sorted. If the manifest contains values such as
 `${ROD_SKILL_MODE:-standard}`, the helper resolves them using the current environment or
 the provided default value.
 
@@ -286,7 +303,9 @@ the provided default value.
 
 Choose the manifest that matches the task:
 
-- Use root `skill.json` for backward-compatible ROD Architecture behavior.
+- Use root `skill.json` for the umbrella ROD entry point when the runtime should pick the right
+  sub-skill itself; its `SKILL.md` routes structural work to ROD Architecture and measurable goals to
+  ROD Goal Loop.
 - Use `skills/rod-architecture/skill.json` for new systems, architecture design, structural changes,
   and refactor planning.
 - Use `skills/rod-goal-loop/skill.json` for measurable repair, optimization, quality, performance,
@@ -299,18 +318,25 @@ See [`docs/integration.md`](docs/integration.md) for more details.
 
 ## Development
 
-Run tests:
+Run tests and lint:
 
 ```bash
 pytest -q
+ruff check src tests
 ```
 
 Validate the manifests:
 
 ```bash
-rod-skill validate skill.json
-rod-skill validate skills/rod-architecture/skill.json
-rod-skill validate skills/rod-goal-loop/skill.json
+rod-skill validate --all
+```
+
+Other helper commands:
+
+```bash
+rod-skill render skills/rod-goal-loop/skill.json  # manifest after ${ENV} substitution
+rod-skill config --json                            # resolved ROD_SKILL_* settings
+rod-skill --version
 ```
 
 ## License
