@@ -25,9 +25,7 @@ def test_validate_defaults_to_root_manifest(capsys: pytest.CaptureFixture[str]) 
 
 
 def test_validate_accepts_several_manifests(capsys: pytest.CaptureFixture[str]) -> None:
-    code = main(
-        ["validate", "skills/rod-architecture/skill.json", "skills/rod-goal-loop/skill.json"]
-    )
+    code = main(["validate", "skills/rod-architecture/skill.json", "skills/rod-goal-loop/skill.json"])
 
     out = capsys.readouterr().out
     assert code == 0
@@ -57,9 +55,7 @@ def test_validate_all_reports_id_mismatch(
     assert "defaults file lists 'wrong-id'" in capsys.readouterr().err
 
 
-def test_validate_reports_every_failure_and_keeps_going(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_validate_reports_every_failure_and_keeps_going(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     broken = tmp_path / "skill.json"
     broken.write_text("{not json", encoding="utf-8")
 
@@ -72,9 +68,7 @@ def test_validate_reports_every_failure_and_keeps_going(
     assert "OK: rod 1.0.0" in captured.out
 
 
-def test_render_substitutes_environment(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_render_substitutes_environment(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     monkeypatch.setenv("ROD_GOAL_LOOP_MAX_ITERATIONS", "9")
 
     assert main(["render", "skills/rod-goal-loop/skill.json"]) == 0
@@ -103,9 +97,7 @@ def test_config_json(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixt
     }
 
 
-def test_config_rejects_invalid_mode(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_config_rejects_invalid_mode(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     monkeypatch.setenv("ROD_SKILL_MODE", "turbo")
 
     assert main(["config"]) == 1
@@ -119,3 +111,27 @@ def test_version_flag(capsys: pytest.CaptureFixture[str]) -> None:
 
     assert exit_info.value.code == 0
     assert capsys.readouterr().out.strip() == f"rod-skill {__version__}"
+
+
+def test_validate_all_works_from_another_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("ROD_SKILL_DEFAULTS_PATH", str(ROOT / "config" / "rod.defaults.json"))
+
+    assert main(["validate", "--all"]) == 0
+
+    out = capsys.readouterr().out
+    assert "OK: rod 1.0.0" in out
+    assert "OK: rod-architecture" in out
+    assert "OK: rod-goal-loop" in out
+
+
+def test_validate_all_reports_missing_defaults_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("ROD_SKILL_DEFAULTS_PATH", str(tmp_path / "nope.json"))
+
+    assert main(["validate", "--all"]) == 1
+
+    assert "Defaults file not found" in capsys.readouterr().err

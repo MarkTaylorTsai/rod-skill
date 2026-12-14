@@ -32,15 +32,11 @@ def _build_parser() -> argparse.ArgumentParser:
         help="validate skill.json plus every skill listed in the defaults file",
     )
 
-    render = subparsers.add_parser(
-        "render", help="render a skill manifest after environment substitution"
-    )
+    render = subparsers.add_parser("render", help="render a skill manifest after environment substitution")
     render.add_argument("manifest", nargs="?", default=str(ROOT_MANIFEST))
 
     config = subparsers.add_parser("config", help="print resolved helper config")
-    config.add_argument(
-        "--json", action="store_true", help="print configuration as JSON instead of text"
-    )
+    config.add_argument("--json", action="store_true", help="print configuration as JSON instead of text")
 
     return parser
 
@@ -53,12 +49,30 @@ def _manifests_from_defaults(config: RodConfig) -> list[tuple[Path, str | None]]
     if not isinstance(skills, list):
         raise ValueError(f"'skills' must be a list in {config.defaults_path}")
 
-    manifests: list[tuple[Path, str | None]] = [(ROOT_MANIFEST, None)]
+    base = _repository_root(config.defaults_path)
+    manifests: list[tuple[Path, str | None]] = [(base / ROOT_MANIFEST, None)]
     for index, skill in enumerate(skills):
         if not isinstance(skill, dict) or not skill.get("path"):
             raise ValueError(f"skills[{index}] needs a 'path' in {config.defaults_path}")
-        manifests.append((Path(skill["path"]), skill.get("id")))
+        manifests.append((base / skill["path"], skill.get("id")))
     return manifests
+
+
+def _repository_root(defaults_path: Path) -> Path:
+    """Return the directory that the defaults file's skill paths are relative to.
+
+    That is the nearest directory, starting at the defaults file's own folder
+    and walking up, that holds the root ``skill.json``. This lets
+    ``validate --all`` run from any working directory when
+    ``ROD_SKILL_DEFAULTS_PATH`` points at the repository's defaults file.
+    If no such directory exists, the current directory is used.
+    """
+
+    start = defaults_path.resolve().parent
+    for candidate in (start, *start.parents):
+        if (candidate / ROOT_MANIFEST).is_file():
+            return candidate
+    return Path.cwd()
 
 
 def _validate(args: argparse.Namespace) -> int:
@@ -73,9 +87,7 @@ def _validate(args: argparse.Namespace) -> int:
         try:
             manifest = load_manifest(path)
             if expected_id is not None and manifest["id"] != expected_id:
-                raise ManifestError(
-                    f"id is {manifest['id']!r} but the defaults file lists {expected_id!r}"
-                )
+                raise ManifestError(f"id is {manifest['id']!r} but the defaults file lists {expected_id!r}")
         except ManifestError as exc:
             failures += 1
             print(f"ERROR: {path}: {exc}", file=sys.stderr)
