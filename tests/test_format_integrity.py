@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import ast
 import json
-from pathlib import Path
 import subprocess
 import unicodedata
+from pathlib import Path
 
 try:
     import tomllib
@@ -54,15 +54,16 @@ BIDI_OR_HIDDEN_CODEPOINTS = {
     0xFEFF,
 }
 
+TEXT_SUFFIXES = {".md", ".json", ".py", ".toml", ".yml", ".yaml", ".txt"}
+TEXT_NAMES = {".gitignore", ".env.example", ".gitattributes", "Makefile"}
+
 
 def _tracked_text_files() -> list[Path]:
     output = subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True)
     paths = []
     for name in output.splitlines():
         path = ROOT / name
-        if path.suffix.lower() in {".md", ".json", ".py", ".toml", ".yml", ".yaml", ".txt"}:
-            paths.append(path)
-        elif path.name in {".gitignore", ".env.example", ".gitattributes", "Makefile"}:
+        if path.suffix.lower() in TEXT_SUFFIXES or path.name in TEXT_NAMES:
             paths.append(path)
     return paths
 

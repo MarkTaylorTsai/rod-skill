@@ -1,5 +1,9 @@
 # ROD Skills — Ratchet-Oriented Development
 
+[![CI][ci-badge]][ci-runs]
+![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-blue)
+![Typed: mypy strict](https://img.shields.io/badge/typed-mypy%20strict-informational)
+
 [繁體中文](README.zh-TW.md)
 
 ROD (Ratchet-Oriented Development) helps AI agents make software changes in a way that is
@@ -46,8 +50,14 @@ The root `SKILL.md` and `skill.json` define the umbrella skill pack entry point.
 ```text
 rod-skill/
 ├── .github/
-│   └── workflows/
-│       └── ci.yml
+│   ├── ISSUE_TEMPLATE/
+│   │   ├── bug_report.yml
+│   │   ├── config.yml
+│   │   └── feature_request.yml
+│   ├── workflows/
+│   │   └── ci.yml
+│   ├── dependabot.yml
+│   └── pull_request_template.md
 ├── config/
 │   └── rod.defaults.json
 ├── docs/
@@ -69,16 +79,25 @@ rod-skill/
 │       ├── __init__.py
 │       ├── cli.py
 │       ├── config.py
-│       └── manifest.py
+│       ├── manifest.py
+│       └── py.typed
 ├── tests/
+│   ├── test_cli.py
 │   ├── test_env_substitution.py
-│   └── test_manifest.py
+│   ├── test_format_integrity.py
+│   ├── test_manifest.py
+│   └── test_skill_requirements.py
+├── .editorconfig
 ├── .env.example
+├── .gitattributes
 ├── .gitignore
+├── .pre-commit-config.yaml
+├── CONTRIBUTING.md
 ├── LICENSE
 ├── Makefile
 ├── README.md
 ├── README.zh-TW.md
+├── SECURITY.md
 ├── SKILL.md
 ├── pyproject.toml
 └── skill.json
@@ -125,6 +144,16 @@ python -m rod_skill.cli validate skills/rod-architecture/skill.json
 python -m rod_skill.cli validate skills/rod-goal-loop/skill.json
 ```
 
+`validate` accepts several manifests at once, and `--all` validates `skill.json` plus every skill
+listed in `config/rod.defaults.json`:
+
+```bash
+python -m rod_skill.cli validate --all
+```
+
+Validation checks the required fields and their types, and that the entrypoint `SKILL.md` and every
+file marked `required: true` exist. Run these commands from the repository root.
+
 Optional, if your Python script directory is on `PATH`:
 
 ```bash
@@ -134,8 +163,10 @@ rod-skill validate skill.json
 Or use the convenience Makefile targets:
 
 ```bash
-make test
-make validate
+make test      # pytest
+make lint      # ruff
+make validate  # rod-skill validate --all
+make check     # all three
 ```
 
 ## Security Notice: Environment Variables and Sensitive Credentials
@@ -177,7 +208,8 @@ This repository is designed to be portable across skill-style agent runtimes.
 
 - Each skill has a `SKILL.md` entrypoint.
 - Each skill has a `skill.json` manifest.
-- Root skill and subskills are independently validatable.
+- Root skill and subskills are independently validatable, including a check that every required
+  file exists.
 - Runtime defaults to no shell, no filesystem write, and no network access.
 - Configuration examples avoid secrets.
 - Tests guard against malformed JSON, malformed front matter, hidden Unicode, and single-line blob
@@ -270,7 +302,7 @@ rod-skill render skills/rod-architecture/skill.json
 {
   "id": "rod-architecture",
   "name": "ROD Architecture",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "entrypoint": {
     "type": "markdown",
     "path": "skills/rod-architecture/SKILL.md"
@@ -278,7 +310,7 @@ rod-skill render skills/rod-architecture/skill.json
 }
 ```
 
-The actual output includes the complete manifest. If the manifest contains values such as
+The actual output includes the complete manifest, with keys sorted. If the manifest contains values such as
 `${ROD_SKILL_MODE:-standard}`, the helper resolves them using the current environment or
 the provided default value.
 
@@ -286,7 +318,9 @@ the provided default value.
 
 Choose the manifest that matches the task:
 
-- Use root `skill.json` for backward-compatible ROD Architecture behavior.
+- Use root `skill.json` for the umbrella ROD entry point when the runtime should pick the right
+  sub-skill itself; its `SKILL.md` routes structural work to ROD Architecture and measurable goals to
+  ROD Goal Loop.
 - Use `skills/rod-architecture/skill.json` for new systems, architecture design, structural changes,
   and refactor planning.
 - Use `skills/rod-goal-loop/skill.json` for measurable repair, optimization, quality, performance,
@@ -299,20 +333,54 @@ See [`docs/integration.md`](docs/integration.md) for more details.
 
 ## Development
 
-Run tests:
+Install the dev tools once, then use the Makefile targets:
 
 ```bash
-pytest -q
+python -m pip install -e '.[dev]'
 ```
 
-Validate the manifests:
+| Command | What it does |
+| --- | --- |
+| `make check` | Everything CI runs: ruff lint + format check, mypy `--strict`, pytest, `validate --all` |
+| `make test` | Run the test suite |
+| `make cov` | Run the tests with a branch-coverage report |
+| `make lint` | `ruff check` and `ruff format --check` |
+| `make format` | Apply ruff fixes and formatting |
+| `make typecheck` | `mypy --strict` on `src/` |
+| `make validate` | `rod-skill validate --all` |
+| `make build` | Build the sdist and wheel into `dist/` |
+
+Optional: `pre-commit install` runs ruff on every commit (see `.pre-commit-config.yaml`).
+
+Other helper commands:
 
 ```bash
-rod-skill validate skill.json
-rod-skill validate skills/rod-architecture/skill.json
-rod-skill validate skills/rod-goal-loop/skill.json
+rod-skill render skills/rod-goal-loop/skill.json  # manifest after ${ENV} substitution
+rod-skill config --json                            # resolved ROD_SKILL_* settings
+rod-skill --version
 ```
+
+`validate --all` resolves the skill paths from the repository that holds the defaults file, so it
+also works from another directory when `ROD_SKILL_DEFAULTS_PATH` is an absolute path.
+
+### Continuous integration
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request to `main`:
+
+- **Lint and type-check**: ruff lint, ruff format check, mypy strict.
+- **Test**: pytest with coverage on Python 3.10, 3.11, 3.12 and 3.13, then `validate --all`.
+- **Build**: builds the wheel, installs it in a clean venv and runs the CLI.
+
+Dependabot keeps pip and GitHub Actions dependencies up to date weekly.
+
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately as described in
+[SECURITY.md](SECURITY.md).
 
 ## License
 
 MIT License. See [`LICENSE`](LICENSE).
+
+[ci-badge]: https://github.com/MarkTaylorTsai/rod-skill/actions/workflows/ci.yml/badge.svg
+[ci-runs]: https://github.com/MarkTaylorTsai/rod-skill/actions/workflows/ci.yml

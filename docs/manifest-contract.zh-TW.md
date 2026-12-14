@@ -6,13 +6,13 @@
 ## 必填欄位
 
 - `manifest_version`：本 package 使用的 manifest contract 版本。
-- `id`：穩定、machine-readable 的 skill identifier。
+- `id`：穩定、machine-readable 的 skill identifier，只能使用小寫字母、數字與 dash，且以字母或數字開頭。
 - `name`：人類可讀的 skill 名稱。
 - `version`：skill package 版本。
 - `description`：清楚說明何時、為何使用此 skill。
 - `entrypoint`：描述 instruction entrypoint 的物件。
 - `entrypoint.type`：必須是 `markdown`。
-- `entrypoint.path`：Markdown instruction file 路徑，通常是 `SKILL.md`。
+- `entrypoint.path`：Markdown instruction file 的相對路徑，檔名必須是 `SKILL.md`。
 - `security`：描述 secrets 與 data handling 預期的物件。
 - `security.secret_handling_policy`：說明 secrets 應如何處理的必填文字。
 
@@ -32,7 +32,12 @@
 ## 檔案要求
 
 `entrypoint.path` 必須指向存在的 Markdown 檔案。`files` 中任何標示 `required: true`
-的檔案，也必須存在於 repository。
+的檔案，也必須存在於 repository。每個 `files` 項目都需要 `path`、`role` 與布林值 `required`。
+
+路徑以 skill package 根目錄為基準，不可為絕對路徑，也不可包含 `..`。`rod-skill validate` 會先從
+manifest 所在目錄解析，再依序往上層目錄尋找，因此像 `skills/rod-goal-loop/skill.json` 這樣的子技能
+manifest 可以使用 `skills/rod-goal-loop/SKILL.md` 這類以 repository 為基準的路徑。Python 呼叫端可以
+傳入 `root=` 給 `load_manifest`，明確指定 package 根目錄。
 
 ## 安全要求
 
